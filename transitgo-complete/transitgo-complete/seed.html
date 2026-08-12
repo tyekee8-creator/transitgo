@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TransitGo — Data Seeder</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #060b17; color: #f1f5f9; font-family: 'Segoe UI', sans-serif; padding: 40px 20px; }
+    h1   { font-size: 24px; color: #f97316; margin-bottom: 8px; }
+    p    { color: #94a3b8; font-size: 14px; margin-bottom: 24px; }
+    .btn {
+      padding: 12px 28px; background: #f97316; color: white;
+      border: none; border-radius: 10px; font-size: 15px;
+      font-weight: 700; cursor: pointer; margin-right: 12px; margin-bottom: 12px;
+    }
+    .btn:hover    { background: #ea6c0d; }
+    .btn.danger   { background: #ef4444; }
+    .btn.danger:hover { background: #dc2626; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #log {
+      margin-top: 24px; background: #0d1526; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 20px; font-family: monospace;
+      font-size: 13px; line-height: 1.8; max-height: 500px; overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .ok  { color: #4ade80; }
+    .err { color: #f87171; }
+    .inf { color: #60a5fa; }
+    .wrn { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <h1>🌱 TransitGo Data Seeder</h1>
+  <p>Run this once to populate your Firestore database with sample data.</p>
+
+  <button class="btn" onclick="seedAll()" id="seedBtn">🚀 Seed All Data</button>
+  <button class="btn danger" onclick="clearAll()" id="clearBtn">🗑️ Clear All Data</button>
+  <a href="index.html" style="color:#f97316;font-size:14px;text-decoration:none;">← Back to Login</a>
+
+  <div id="log"><span class="inf">Ready. Click "Seed All Data" to begin...</span></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script>
+  const log = document.getElementById("log");
+
+  function addLog(msg, type = "inf") {
+    log.innerHTML += `\n<span class="${type}">${msg}</span>`;
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function setButtons(disabled) {
+    document.getElementById("seedBtn").disabled  = disabled;
+    document.getElementById("clearBtn").disabled = disabled;
+  }
+
+  async function seedAll() {
+    setButtons(true);
+    log.innerHTML = '<span class="inf">Starting seed...</span>';
+
+    try {
+      // ── 1. Routes ──
+      addLog("\n📍 Seeding routes...", "inf");
+      const routes = [
+        { name:"Kigali → Musanze",    origin:"Kigali",  destination:"Musanze",    distance:130, price:3000, isActive:true },
+        { name:"Kigali → Huye",       origin:"Kigali",  destination:"Huye",       distance:135, price:3500, isActive:true },
+        { name:"Kigali → Rubavu",     origin:"Kigali",  destination:"Rubavu",     distance:167, price:4000, isActive:true },
+        { name:"Kigali → Nyagatare",  origin:"Kigali",  destination:"Nyagatare",  distance:133, price:3500, isActive:true },
+        { name:"Kigali → Rusizi",     origin:"Kigali",  destination:"Rusizi",     distance:225, price:5000, isActive:true },
+        { name:"Musanze → Rubavu",    origin:"Musanze", destination:"Rubavu",     distance:60,  price:1500, isActive:true },
+        { name:"Huye → Rusizi",       origin:"Huye",    destination:"Rusizi",     distance:90,  price:2000, isActive:true },
+      ];
+      const routeIds = [];
+      for (const r of routes) {
+        const ref = await db.collection("routes").add({ ...r, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        routeIds.push(ref.id);
+        addLog(`  ✅ Route added: ${r.name}`, "ok");
+      }
+
+      // ── 2. Vehicles ──
+      addLog("\n🚌 Seeding vehicles...", "inf");
+      const vehicles = [
+        { plateNumber:"RAB 001 A", type:"bus",     model:"Toyota Coaster 2022",  totalSeats:30, assignedRouteId:routeIds[0], isActive:true },
+        { plateNumber:"RAC 002 B", type:"bus",     model:"Yutong Bus 2021",      totalSeats:45, assignedRouteId:routeIds[1], isActive:true },
+        { plateNumber:"RAD 003 C", type:"minibus", model:"Toyota Hiace 2023",    totalSeats:14, assignedRouteId:routeIds[2], isActive:true },
+        { plateNumber:"RAE 004 D", type:"bus",     model:"King Long 2020",       totalSeats:50, assignedRouteId:routeIds[3], isActive:true },
+        { plateNumber:"RAF 005 E", type:"bus",     model:"Higer Bus 2022",       totalSeats:40, assignedRouteId:routeIds[4], isActive:true },
+        { plateNumber:"RAG 006 F", type:"minibus", model:"Toyota Hiace 2022",    totalSeats:14, assignedRouteId:routeIds[5], isActive:true },
+        { plateNumber:"RAH 007 G", type:"bus",     model:"Golden Dragon 2021",   totalSeats:35, assignedRouteId:routeIds[6], isActive:true },
+      ];
+      const vehicleIds = [];
+      for (const v of vehicles) {
+        const ref = await db.collection("vehicles").add({ ...v, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        vehicleIds.push(ref.id);
+        addLog(`  ✅ Vehicle added: ${v.plateNumber} (${v.type})`, "ok");
+      }
+
+      // ── 3. Schedules ──
+      addLog("\n🕒 Seeding schedules (8 days)...", "inf");
+      const times = [
+        ["06:00","09:30"], ["08:00","11:30"], ["10:00","13:30"],
+        ["12:00","15:30"], ["14:00","17:30"], ["16:00","19:30"]
+      ];
+      let schedCount = 0;
+      for (let d = 0; d < 8; d++) {
+        const date = new Date();
+        date.setDate(date.getDate() + d);
+        const dateStr = date.toISOString().split("T")[0];
+        for (let i = 0; i < routes.length; i++) {
+          for (const [dep, arr] of times.slice(0, 3)) {
+            const v = vehicles[i % vehicles.length];
+            await db.collection("schedules").add({
+              routeId:       routeIds[i],
+              vehicleId:     vehicleIds[i % vehicleIds.length],
+              departureDate: dateStr,
+              departureTime: dep,
+              arrivalTime:   arr,
+              totalSeats:    v.totalSeats,
+              availableSeats:v.totalSeats,
+              status:        d === 0 && dep < "10:00" ? "departed" : "scheduled",
+              createdAt:     firebase.firestore.FieldValue.serverTimestamp()
+            });
+            schedCount++;
+          }
+        }
+      }
+      addLog(`  ✅ ${schedCount} schedules added`, "ok");
+
+      // ── 4. Admin user ──
+      addLog("\n👨‍💼 Creating admin account...", "inf");
+      try {
+        const adminResult = await auth.createUserWithEmailAndPassword("admin@transitgo.rw", "admin123");
+        await adminResult.user.updateProfile({ displayName: "System Admin" });
+        await db.collection("users").doc(adminResult.user.uid).set({
+          uid:          adminResult.user.uid,
+          name:         "System Admin",
+          email:        "admin@transitgo.rw",
+          phone:        "+250 788 000 001",
+          role:         "admin",
+          bookingCount: 0,
+          createdAt:    firebase.firestore.FieldValue.serverTimestamp()
+        });
+        addLog("  ✅ Admin: admin@transitgo.rw / admin123", "ok");
+      } catch(e) {
+        if (e.code === "auth/email-already-in-use") addLog("  ⚠️ Admin account already exists", "wrn");
+        else addLog("  ❌ Admin error: " + e.message, "err");
+      }
+
+      // ── 5. Passenger user ──
+      addLog("\n🧑 Creating passenger account...", "inf");
+      try {
+        const paxResult = await auth.createUserWithEmailAndPassword("user@transitgo.rw", "user1234");
+        await paxResult.user.updateProfile({ displayName: "Test Passenger" });
+        await db.collection("users").doc(paxResult.user.uid).set({
+          uid:          paxResult.user.uid,
+          name:         "Test Passenger",
+          email:        "user@transitgo.rw",
+          phone:        "+250 788 000 002",
+          role:         "passenger",
+          bookingCount: 0,
+          createdAt:    firebase.firestore.FieldValue.serverTimestamp()
+        });
+        addLog("  ✅ Passenger: user@transitgo.rw / user1234", "ok");
+      } catch(e) {
+        if (e.code === "auth/email-already-in-use") addLog("  ⚠️ Passenger account already exists", "wrn");
+        else addLog("  ❌ Passenger error: " + e.message, "err");
+      }
+
+      addLog("\n🎉 ALL DONE! Database seeded successfully.", "ok");
+      addLog("\n📋 Login Credentials:", "inf");
+      addLog("  Admin:     admin@transitgo.rw  /  admin123", "ok");
+      addLog("  Passenger: user@transitgo.rw   /  user1234", "ok");
+      addLog("\n👉 Go to index.html to login", "inf");
+
+    } catch(e) {
+      addLog("\n❌ Seed failed: " + e.message, "err");
+      console.error(e);
+    }
+    setButtons(false);
+  }
+
+  async function clearAll() {
+    if (!confirm("⚠️ This will DELETE all data (routes, vehicles, schedules, bookings). Are you sure?")) return;
+    setButtons(true);
+    log.innerHTML = '<span class="wrn">Clearing all data...</span>';
+    try {
+      const collections = ["routes", "vehicles", "schedules", "bookings"];
+      for (const col of collections) {
+        const snap = await db.collection(col).get();
+        const batch = db.batch();
+        snap.docs.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+        addLog(`  🗑️ Cleared ${snap.size} docs from ${col}`, "wrn");
+      }
+      addLog("\n✅ All data cleared. Run seed again to repopulate.", "ok");
+    } catch(e) {
+      addLog("\n❌ Clear failed: " + e.message, "err");
+    }
+    setButtons(false);
+  }
+</script>
+</body>
+</html>

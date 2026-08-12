@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — TransitGo</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
+  <style>
+    .profile-hero {
+      background: linear-gradient(135deg,#0d1f3c 0%,#0a1628 100%);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 24px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 20px;
+      position: relative; overflow: hidden;
+    }
+    .profile-hero::before {
+      content:""; position:absolute; top:-80px; right:-80px;
+      width:220px; height:220px;
+      background:radial-gradient(circle,rgba(249,115,22,0.12) 0%,transparent 70%);
+      border-radius:50%;
+    }
+    .profile-avatar-lg {
+      width:80px; height:80px; border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+      display:flex; align-items:center; justify-content:center;
+      font-size:32px; font-weight:800; color:white;
+      flex-shrink:0; position:relative; z-index:1;
+      box-shadow:0 0 0 4px rgba(249,115,22,0.2);
+    }
+    .profile-info { position:relative; z-index:1; min-width:0; }
+    .profile-name  { font-size:22px; font-weight:800; margin-bottom:4px; color:#f1f5f9 !important; }
+    .profile-email { font-size:13px; color:#94a3b8 !important; margin-bottom:10px; }
+    .profile-badges { display:flex; gap:8px; flex-wrap:wrap; }
+    .profile-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media(max-width:700px) {
+      .profile-grid { grid-template-columns:1fr; }
+      .profile-hero { flex-direction:column; text-align:center; }
+      .profile-badges { justify-content:center; }
+    }
+    .info-row {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:12px 0; border-bottom:1px solid var(--border); font-size:14px;
+    }
+    .info-row:last-child { border-bottom:none; }
+    .info-row .label { color:var(--text-muted); font-weight:600; }
+    .info-row .value { font-weight:700; text-align:right; }
+    .activity-item {
+      display:flex; align-items:center; gap:12px;
+      padding:12px 0; border-bottom:1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom:none; }
+    .activity-icon {
+      width:38px; height:38px; border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:16px; flex-shrink:0;
+    }
+  </style>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<div class="dash-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🚌</div><div><div class="logo-text">TransitGo</div><div class="logo-sub">Passenger Portal</div></div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item" href="passenger-dashboard.html"><span class="nav-icon">🏠</span>Dashboard</a>
+      <a class="nav-item" href="passenger-book.html"><span class="nav-icon">🔍</span>Book a Ticket</a>
+      <a class="nav-item" href="passenger-bookings.html"><span class="nav-icon">🎫</span>My Bookings</a>
+      <a class="nav-item active" href="passenger-profile.html"><span class="nav-icon">👤</span>My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-theme-row">
+        <span class="sidebar-theme-label">☀️ Light Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" class="theme-checkbox" onchange="toggleTheme()" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        </label>
+      </div>
+      <div style="height:8px;"></div>
+      <div class="user-pill">
+        <div class="user-avatar" id="avatarInitial">P</div>
+        <div class="user-info"><div class="user-name" id="sidebarName">Passenger</div><div class="user-role">Traveller</div></div>
+        <button class="logout-btn" onclick="handleLogout()">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">My Profile</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="topbarThemeBtn" class="theme-toggle" onclick="toggleTheme()">☀️</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <!-- Profile Hero -->
+      <div class="profile-hero">
+        <div class="profile-avatar-lg" id="heroAvatar">P</div>
+        <div class="profile-info">
+          <div class="profile-name" id="heroName">Loading...</div>
+          <div class="profile-email" id="heroEmail"></div>
+          <div class="profile-badges">
+            <span style="background:rgba(249,115,22,0.15);color:var(--accent);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;">🧑 Passenger</span>
+            <span id="memberBadge" style="background:rgba(59,130,246,0.15);color:#60a5fa;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+        <div class="stat-card" style="--accent-clr:#f97316"><div class="stat-icon">🎫</div><div class="stat-label">Total Trips</div><div class="stat-value" id="statTrips">—</div></div>
+        <div class="stat-card" style="--accent-clr:#22c55e"><div class="stat-icon">💰</div><div class="stat-label">Total Spent</div><div class="stat-value" id="statSpent">—</div></div>
+        <div class="stat-card" style="--accent-clr:#3b82f6"><div class="stat-icon">⭐</div><div class="stat-label">Member Since</div><div class="stat-value" id="statSince" style="font-size:16px;">—</div></div>
+      </div>
+
+      <div class="profile-grid">
+        <!-- Edit Profile -->
+        <div class="card">
+          <h3 style="margin-bottom:18px;">Edit Profile</h3>
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="editName" class="form-control" placeholder="Your full name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" id="editPhone" class="form-control" placeholder="+250 7XX XXX XXX" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" id="editEmail" class="form-control" disabled style="opacity:0.5;cursor:not-allowed;" />
+            <div class="form-hint">Email cannot be changed</div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="saveProfile()">Save Changes</button>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card">
+          <h3 style="margin-bottom:18px;">Change Password</h3>
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input type="password" id="currentPwd" class="form-control" placeholder="••••••••" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <input type="password" id="newPwd" class="form-control" placeholder="Min 6 characters" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <input type="password" id="confirmPwd" class="form-control" placeholder="Repeat new password" />
+          </div>
+          <button class="btn btn-secondary btn-full" onclick="changePassword()">Update Password</button>
+          <hr class="divider" style="margin:20px 0;" />
+          <h4 style="margin-bottom:10px;color:var(--error);">Danger Zone</h4>
+          <button class="btn btn-danger btn-full" onclick="handleLogout()">⎋ Sign Out</button>
+        </div>
+
+        <!-- Account Details -->
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Account Details</h3>
+          <div class="info-row"><span class="label">User ID</span><span class="value td-mono" id="infoUid" style="font-size:11px;word-break:break-all;max-width:160px;">—</span></div>
+          <div class="info-row"><span class="label">Account Type</span><span class="value">Passenger</span></div>
+          <div class="info-row"><span class="label">Joined</span><span class="value" id="infoJoined">—</span></div>
+          <div class="info-row"><span class="label">Total Bookings</span><span class="value" id="infoBookings">—</span></div>
+          <div class="info-row"><span class="label">Cancelled</span><span class="value" id="infoCancelled">—</span></div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Recent Activity</h3>
+          <div id="recentActivity">
+            <div class="empty-state"><div class="empty-icon">⏳</div><p>Loading...</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  let currentUser=null;
+
+  requireAuth("passenger").then(async({user})=>{
+    currentUser=user;
+    await loadProfile();
+    await loadStats();
+    await loadActivity();
+  }).catch(()=>{});
+
+  async function loadProfile(){
+    try{
+      const doc=await db.collection("users").doc(currentUser.uid).get();
+      if(!doc.exists)return;
+      const d=doc.data();
+      document.getElementById("heroAvatar").textContent=(d.name||"P")[0].toUpperCase();
+      document.getElementById("heroName").textContent=d.name||"—";
+      document.getElementById("heroEmail").textContent=d.email||"";
+      document.getElementById("avatarInitial").textContent=(d.name||"P")[0].toUpperCase();
+      document.getElementById("sidebarName").textContent=d.name||"Passenger";
+      document.getElementById("editName").value=d.name||"";
+      document.getElementById("editPhone").value=d.phone||"";
+      document.getElementById("editEmail").value=d.email||"";
+      document.getElementById("infoUid").textContent=currentUser.uid;
+      if(d.createdAt){
+        const date=d.createdAt.toDate?d.createdAt.toDate():new Date(d.createdAt);
+        const months=Math.floor((Date.now()-date.getTime())/(1000*60*60*24*30));
+        document.getElementById("memberBadge").textContent=`⏱ Member for ${months<1?"< 1":months} month${months!==1?"s":""}`;
+        document.getElementById("statSince").textContent=date.toLocaleDateString("en-GB",{month:"short",year:"numeric"});
+        document.getElementById("infoJoined").textContent=formatTimestamp(d.createdAt);
+      }
+    }catch(e){console.error("loadProfile error:",e);}
+  }
+
+  async function loadStats(){
+    try{
+      const snap=await db.collection("bookings").where("userId","==",currentUser.uid).get();
+      const bookings=snap.docs.map(d=>d.data());
+      const spent=bookings.filter(b=>b.paymentStatus==="paid").reduce((s,b)=>s+(b.totalAmount||0),0);
+      const cancelled=bookings.filter(b=>b.status==="cancelled").length;
+      document.getElementById("statTrips").textContent=bookings.length;
+      document.getElementById("statSpent").textContent=formatCurrency(spent);
+      document.getElementById("infoBookings").textContent=bookings.length;
+      document.getElementById("infoCancelled").textContent=cancelled;
+    }catch(e){
+      ["statTrips","statSpent","infoBookings","infoCancelled"].forEach(id=>document.getElementById(id).textContent="0");
+    }
+  }
+
+  async function loadActivity(){
+    const el=document.getElementById("recentActivity");
+    try{
+      const snap=await db.collection("bookings").where("userId","==",currentUser.uid).get();
+      if(snap.empty){
+        el.innerHTML=`<div class="empty-state"><div class="empty-icon">📭</div><p>No activity yet</p><a href="passenger-book.html" class="btn btn-primary btn-sm" style="margin-top:12px;">Book a Ticket</a></div>`;
+        return;
+      }
+      const bookings=snap.docs.map(d=>({id:d.id,...d.data()}))
+        .sort((a,b)=>(b.bookedAt?.toDate?.().getTime()||0)-(a.bookedAt?.toDate?.().getTime()||0))
+        .slice(0,5);
+      const icons={
+        confirmed:{bg:"rgba(34,197,94,0.15)",icon:"✅"},
+        cancelled:{bg:"rgba(239,68,68,0.15)",icon:"❌"},
+        used:{bg:"rgba(167,139,250,0.15)",icon:"🎟️"},
+        pending:{bg:"rgba(249,115,22,0.15)",icon:"⏳"}
+      };
+      el.innerHTML=bookings.map(b=>{
+        const s=icons[b.status]||icons.pending;
+        return`<div class="activity-item">
+          <div class="activity-icon" style="background:${s.bg};">${s.icon}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.routeName||"—"}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${formatDate(b.travelDate)} · ${b.departureTime||"—"}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="font-weight:700;color:var(--accent);font-size:13px;">${formatCurrency(b.totalAmount||0)}</div>
+            ${statusBadge(b.status)}
+          </div>
+        </div>`;
+      }).join("");
+    }catch(e){
+      el.innerHTML=`<div class="empty-state"><div class="empty-icon">⚠️</div><p>${e.message}</p><button class="btn btn-secondary btn-sm" style="margin-top:10px;" onclick="loadActivity()">Try Again</button></div>`;
+    }
+  }
+
+  async function saveProfile(){
+    const name=document.getElementById("editName").value.trim();
+    const phone=document.getElementById("editPhone").value.trim();
+    if(!name)return showToast("Name cannot be empty","warning");
+    try{
+      await db.collection("users").doc(currentUser.uid).update({name,phone});
+      await currentUser.updateProfile({displayName:name});
+      showToast("Profile updated successfully","success");
+      loadProfile();
+    }catch(e){showToast("Error: "+e.message,"error");}
+  }
+
+  async function changePassword(){
+    const current=document.getElementById("currentPwd").value;
+    const newPwd=document.getElementById("newPwd").value;
+    const confirm=document.getElementById("confirmPwd").value;
+    if(!current||!newPwd||!confirm)return showToast("Fill all password fields","warning");
+    if(newPwd!==confirm)return showToast("New passwords do not match","error");
+    if(newPwd.length<6)return showToast("Password must be at least 6 characters","warning");
+    try{
+      const credential=firebase.auth.EmailAuthProvider.credential(currentUser.email,current);
+      await currentUser.reauthenticateWithCredential(credential);
+      await currentUser.updatePassword(newPwd);
+      showToast("Password updated successfully","success");
+      ["currentPwd","newPwd","confirmPwd"].forEach(id=>document.getElementById(id).value="");
+    }catch(e){
+      if(e.code==="auth/wrong-password")showToast("Current password is incorrect","error");
+      else showToast("Error: "+e.message,"error");
+    }
+  }
+
+  function toggleSidebar(){const s=document.getElementById("sidebar");const o=document.getElementById("sidebarOverlay");const open=s.classList.toggle("open");o.classList.toggle("active",open);}
+  function closeSidebar(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("active");}
+  function handleLogout(){auth.signOut().then(()=>window.location.href="../index.html");}
+</script>
+</body>
+</html>

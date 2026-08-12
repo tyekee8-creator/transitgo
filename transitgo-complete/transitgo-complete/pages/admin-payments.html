@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payments — TransitGo Admin</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<div class="dash-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🚌</div><div><div class="logo-text">TransitGo</div><div class="logo-sub">Admin Panel</div></div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a class="nav-item" href="admin-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
+      <div class="nav-section-label">Management</div>
+      <a class="nav-item" href="admin-routes.html"><span class="nav-icon">🗺️</span>Routes</a>
+      <a class="nav-item" href="admin-vehicles.html"><span class="nav-icon">🚌</span>Vehicles</a>
+      <a class="nav-item" href="admin-schedules.html"><span class="nav-icon">🕒</span>Schedules</a>
+      <a class="nav-item" href="admin-bookings.html"><span class="nav-icon">🎫</span>Bookings</a>
+      <div class="nav-section-label">Users</div>
+      <a class="nav-item" href="admin-users.html"><span class="nav-icon">👥</span>Users</a>
+      <a class="nav-item active" href="admin-payments.html"><span class="nav-icon">💳</span>Payments</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-theme-row">
+        <span class="sidebar-theme-label">☀️ Light Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" class="theme-checkbox" onchange="toggleTheme()" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        </label>
+      </div>
+      <div style="height:8px;"></div>
+      <div class="user-pill">
+        <div class="user-avatar" id="avatarInitial">A</div>
+        <div class="user-info"><div class="user-name" id="sidebarName">Admin</div><div class="user-role">Administrator</div></div>
+        <button class="logout-btn" onclick="handleLogout()">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">Payment Tracking</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="topbarThemeBtn" class="theme-toggle" onclick="toggleTheme()">☀️</button>
+      </div>
+    </div>
+    <div class="page-body">
+      <div class="stats-grid" style="margin-bottom:20px;">
+        <div class="stat-card" style="--accent-clr:#22c55e"><div class="stat-icon">💰</div><div class="stat-label">Total Revenue</div><div class="stat-value" id="totalRevenue">—</div></div>
+        <div class="stat-card" style="--accent-clr:#f59e0b"><div class="stat-icon">⏳</div><div class="stat-label">Pending</div><div class="stat-value" id="pendingRevenue">—</div></div>
+        <div class="stat-card" style="--accent-clr:#3b82f6"><div class="stat-icon">📱</div><div class="stat-label">Mobile Money</div><div class="stat-value" id="mobileMoney">—</div></div>
+        <div class="stat-card" style="--accent-clr:#a78bfa"><div class="stat-icon">💵</div><div class="stat-label">Cash</div><div class="stat-value" id="cashRevenue">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h3>Payment Records</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <select id="paymentFilter" class="form-control" style="width:auto;min-width:130px;" onchange="filterPayments()">
+              <option value="">All Payments</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <select id="methodFilter" class="form-control" style="width:auto;min-width:140px;" onchange="filterPayments()">
+              <option value="">All Methods</option>
+              <option value="mobile_money">Mobile Money</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Ticket Code</th><th>Passenger</th><th>Route</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+            <tbody id="paymentTableBody"><tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  let allBookings=[];
+
+  requireAuth("admin").then(({user})=>{
+    db.collection("users").doc(user.uid).get().then(doc=>{
+      if(doc.exists){document.getElementById("sidebarName").textContent=doc.data().name;document.getElementById("avatarInitial").textContent=(doc.data().name||"A")[0];}
+    });
+    db.collection("bookings").onSnapshot(snap=>{
+      allBookings=snap.docs.map(d=>({id:d.id,...d.data()}))
+        .sort((a,b)=>(b.bookedAt?.toDate?.().getTime()||0)-(a.bookedAt?.toDate?.().getTime()||0));
+      computeStats();
+      renderPayments(allBookings);
+    });
+  }).catch(()=>{});
+
+  function computeStats(){
+    let paid=0,pending=0,mobile=0,cash=0;
+    allBookings.forEach(b=>{
+      if(b.paymentStatus==="paid") paid+=b.totalAmount||0;
+      if(b.paymentStatus==="pending") pending+=b.totalAmount||0;
+      if(b.paymentStatus==="paid"&&b.paymentMethod==="mobile_money") mobile+=b.totalAmount||0;
+      if(b.paymentStatus==="paid"&&b.paymentMethod==="cash") cash+=b.totalAmount||0;
+    });
+    document.getElementById("totalRevenue").textContent=formatCurrency(paid);
+    document.getElementById("pendingRevenue").textContent=formatCurrency(pending);
+    document.getElementById("mobileMoney").textContent=formatCurrency(mobile);
+    document.getElementById("cashRevenue").textContent=formatCurrency(cash);
+  }
+
+  function renderPayments(bookings){
+    const tbody=document.getElementById("paymentTableBody");
+    if(!bookings.length){tbody.innerHTML=`<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">💳</div><h3>No payment records</h3></div></td></tr>`;return;}
+    const mi={mobile_money:"📱",cash:"💵",card:"💳"};
+    tbody.innerHTML=bookings.map(b=>`
+      <tr>
+        <td class="td-mono">${b.ticketCode||"—"}</td>
+        <td style="font-size:13px;">${b.passengerName||"—"}</td>
+        <td style="font-size:13px;">${b.routeName||"—"}</td>
+        <td class="td-mono" style="font-weight:700;">${formatCurrency(b.totalAmount||0)}</td>
+        <td style="font-size:13px;">${mi[b.paymentMethod]||"?"} ${(b.paymentMethod||"—").replace("_"," ")}</td>
+        <td>${statusBadge(b.paymentStatus)}</td>
+        <td style="font-size:12px;color:var(--text-muted);white-space:nowrap;">${formatTimestamp(b.bookedAt)}</td>
+        <td>
+          ${b.paymentStatus==="pending"?`<button class="btn btn-success btn-sm" onclick="markPaid('${b.id}')">✓ Paid</button>`:""}
+          ${b.paymentStatus==="paid"?`<button class="btn btn-secondary btn-sm" onclick="markRefunded('${b.id}')">↩ Refund</button>`:""}
+        </td>
+      </tr>`).join("");
+  }
+
+  function filterPayments(){
+    const ps=document.getElementById("paymentFilter").value;
+    const ms=document.getElementById("methodFilter").value;
+    renderPayments(allBookings.filter(b=>(!ps||b.paymentStatus===ps)&&(!ms||b.paymentMethod===ms)));
+  }
+
+  async function markPaid(id){await db.collection("bookings").doc(id).update({paymentStatus:"paid"});showToast("Marked as paid","success");}
+  async function markRefunded(id){
+    if(!confirm("Issue refund for this booking?"))return;
+    await db.collection("bookings").doc(id).update({paymentStatus:"refunded",status:"cancelled"});
+    showToast("Refund issued","success");
+  }
+
+  function toggleSidebar(){const s=document.getElementById("sidebar");const o=document.getElementById("sidebarOverlay");const open=s.classList.toggle("open");o.classList.toggle("active",open);}
+  function closeSidebar(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("active");}
+  function handleLogout(){auth.signOut().then(()=>window.location.href="../index.html");}
+</script>
+</body>
+</html>

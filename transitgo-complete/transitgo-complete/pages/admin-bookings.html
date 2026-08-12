@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bookings — TransitGo Admin</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<div class="dash-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🚌</div><div><div class="logo-text">TransitGo</div><div class="logo-sub">Admin Panel</div></div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a class="nav-item" href="admin-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
+      <div class="nav-section-label">Management</div>
+      <a class="nav-item" href="admin-routes.html"><span class="nav-icon">🗺️</span>Routes</a>
+      <a class="nav-item" href="admin-vehicles.html"><span class="nav-icon">🚌</span>Vehicles</a>
+      <a class="nav-item" href="admin-schedules.html"><span class="nav-icon">🕒</span>Schedules</a>
+      <a class="nav-item active" href="admin-bookings.html"><span class="nav-icon">🎫</span>Bookings</a>
+      <div class="nav-section-label">Users</div>
+      <a class="nav-item" href="admin-users.html"><span class="nav-icon">👥</span>Users</a>
+      <a class="nav-item" href="admin-payments.html"><span class="nav-icon">💳</span>Payments</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-theme-row">
+        <span class="sidebar-theme-label">☀️ Light Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" class="theme-checkbox" onchange="toggleTheme()" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        </label>
+      </div>
+      <div style="height:8px;"></div>
+      <div class="user-pill">
+        <div class="user-avatar" id="avatarInitial">A</div>
+        <div class="user-info"><div class="user-name" id="sidebarName">Admin</div><div class="user-role">Administrator</div></div>
+        <button class="logout-btn" onclick="handleLogout()">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">Booking Management</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="topbarThemeBtn" class="theme-toggle" onclick="toggleTheme()">☀️</button>
+      </div>
+    </div>
+    <div class="page-body">
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+        <div class="stat-card" style="--accent-clr:#22c55e"><div class="stat-icon">✅</div><div class="stat-label">Confirmed</div><div class="stat-value" id="cConfirmed">—</div></div>
+        <div class="stat-card" style="--accent-clr:#f97316"><div class="stat-icon">⏳</div><div class="stat-label">Pending</div><div class="stat-value" id="cPending">—</div></div>
+        <div class="stat-card" style="--accent-clr:#ef4444"><div class="stat-icon">❌</div><div class="stat-label">Cancelled</div><div class="stat-value" id="cCancelled">—</div></div>
+        <div class="stat-card" style="--accent-clr:#a78bfa"><div class="stat-icon">🎟️</div><div class="stat-label">Used</div><div class="stat-value" id="cUsed">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;">
+            <div class="search-bar" style="min-width:200px;flex:1;max-width:320px;">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="searchInput" placeholder="Search ticket, name, route..." oninput="filterBookings()" />
+            </div>
+            <select id="statusFilter" class="form-control" style="width:auto;min-width:130px;" onchange="filterBookings()">
+              <option value="">All Statuses</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="used">Used</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Ticket Code</th><th>Passenger</th><th>Route</th><th>Travel Date</th><th>Seats</th><th>Amount</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="bookingTableBody"><tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted);">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay hidden" id="detailModal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header"><h3>Booking Details</h3><button class="modal-close" onclick="closeDetail()">✕</button></div>
+    <div id="detailContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDetail()">Close</button>
+      <button class="btn btn-success btn-sm" id="markPaidBtn" onclick="updatePayment('paid')" style="display:none;">✓ Mark Paid</button>
+      <button class="btn btn-danger btn-sm" id="cancelBookingBtn" onclick="updateBookingStatus('cancelled')" style="display:none;">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="markUsedBtn" onclick="updateBookingStatus('used')" style="display:none;">Mark Used</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  let allBookings=[], selectedBookingId=null;
+
+  requireAuth("admin").then(({user})=>{
+    db.collection("users").doc(user.uid).get().then(doc=>{if(doc.exists){document.getElementById("sidebarName").textContent=doc.data().name;document.getElementById("avatarInitial").textContent=(doc.data().name||"A")[0];}});
+    db.collection("bookings").onSnapshot(snap=>{
+      allBookings=snap.docs.map(d=>({id:d.id,...d.data()}))
+        .sort((a,b)=>(b.bookedAt?.toDate?.().getTime()||0)-(a.bookedAt?.toDate?.().getTime()||0));
+      document.getElementById("cConfirmed").textContent=allBookings.filter(b=>b.status==="confirmed").length;
+      document.getElementById("cPending").textContent=allBookings.filter(b=>b.paymentStatus==="pending").length;
+      document.getElementById("cCancelled").textContent=allBookings.filter(b=>b.status==="cancelled").length;
+      document.getElementById("cUsed").textContent=allBookings.filter(b=>b.status==="used").length;
+      renderBookings(allBookings);
+    });
+  }).catch(()=>{});
+
+  function renderBookings(bookings){
+    const tbody=document.getElementById("bookingTableBody");
+    if(!bookings.length){tbody.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">🎫</div><h3>No bookings</h3></div></td></tr>`;return;}
+    tbody.innerHTML=bookings.map(b=>`
+      <tr>
+        <td class="td-mono">${b.ticketCode||"—"}</td>
+        <td><div style="font-weight:600;font-size:13px;">${b.passengerName||"—"}</div><div style="font-size:11px;color:var(--text-muted);">${b.passengerPhone||""}</div></td>
+        <td style="font-size:13px;">${b.routeName||"—"}</td>
+        <td style="white-space:nowrap;font-size:13px;">${formatDate(b.travelDate)||"—"}</td>
+        <td style="font-size:13px;">${formatSeats(b.seatNumbers)}</td>
+        <td class="td-mono">${formatCurrency(b.totalAmount||0)}</td>
+        <td>${statusBadge(b.paymentStatus)}</td>
+        <td>${statusBadge(b.status)}</td>
+        <td><button class="btn btn-secondary btn-sm" onclick="viewDetail('${b.id}')">👁 View</button></td>
+      </tr>`).join("");
+  }
+
+  function filterBookings(){
+    const q=document.getElementById("searchInput").value.toLowerCase();
+    const s=document.getElementById("statusFilter").value;
+    renderBookings(allBookings.filter(b=>
+      (!q||b.ticketCode?.toLowerCase().includes(q)||b.passengerName?.toLowerCase().includes(q)||b.routeName?.toLowerCase().includes(q))&&
+      (!s||b.status===s)
+    ));
+  }
+
+  function viewDetail(id){
+    selectedBookingId=id;
+    const b=allBookings.find(x=>x.id===id);if(!b)return;
+    document.getElementById("detailModal").classList.remove("hidden");
+    document.getElementById("markPaidBtn").style.display=b.paymentStatus==="pending"?"inline-flex":"none";
+    document.getElementById("cancelBookingBtn").style.display=b.status==="confirmed"?"inline-flex":"none";
+    document.getElementById("markUsedBtn").style.display=b.status==="confirmed"?"inline-flex":"none";
+    document.getElementById("detailContent").innerHTML=`
+      <div class="ticket">
+        <div class="ticket-header">
+          <div class="ticket-brand">🚌 TransitGo Ticket</div>
+          <div class="ticket-route">${b.routeName||"—"}</div>
+          <div style="font-size:13px;opacity:0.8;">${formatDate(b.travelDate)}</div>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-grid">
+            <div class="ticket-field"><label>Passenger</label><span>${b.passengerName}</span></div>
+            <div class="ticket-field"><label>Phone</label><span>${b.passengerPhone||"—"}</span></div>
+            <div class="ticket-field"><label>Departure</label><span>${b.departureTime||"—"}</span></div>
+            <div class="ticket-field"><label>Seats</label><span>${formatSeats(b.seatNumbers)}</span></div>
+            <div class="ticket-field"><label>Amount</label><span style="color:var(--accent)">${formatCurrency(b.totalAmount)}</span></div>
+            <div class="ticket-field"><label>Method</label><span>${b.paymentMethod||"—"}</span></div>
+          </div>
+          <hr class="ticket-divider"/>
+          <div class="ticket-qr">
+            <div>
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Ticket Code</div>
+              <div class="ticket-code">${b.ticketCode}</div>
+              <div style="margin-top:6px;">${statusBadge(b.status)} ${statusBadge(b.paymentStatus)}</div>
+            </div>
+            <img src="${generateQRDataURL(b.ticketCode)}" width="90" height="90" style="border-radius:8px;border:2px solid var(--border);" alt="QR" />
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:12px;">Booked: ${formatTimestamp(b.bookedAt)}</div>
+        </div>
+      </div>`;
+  }
+
+  function closeDetail(){document.getElementById("detailModal").classList.add("hidden");selectedBookingId=null;}
+  async function updatePayment(status){if(!selectedBookingId)return;await db.collection("bookings").doc(selectedBookingId).update({paymentStatus:status});showToast("Payment updated","success");closeDetail();}
+  async function updateBookingStatus(status){if(!selectedBookingId)return;await db.collection("bookings").doc(selectedBookingId).update({status});showToast("Booking updated","success");closeDetail();}
+
+  function exportCSV(){
+    const rows=[["Ticket Code","Passenger","Phone","Route","Travel Date","Seats","Amount","Payment","Status"]];
+    allBookings.forEach(b=>rows.push([b.ticketCode,b.passengerName,b.passengerPhone,b.routeName,b.travelDate,formatSeats(b.seatNumbers),b.totalAmount,b.paymentStatus,b.status]));
+    const csv=rows.map(r=>r.map(c=>`"${c||""}"`).join(",")).join("\n");
+    const a=document.createElement("a");
+    a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);
+    a.download=`bookings_${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+  }
+
+  function toggleSidebar(){const s=document.getElementById("sidebar");const o=document.getElementById("sidebarOverlay");const open=s.classList.toggle("open");o.classList.toggle("active",open);}
+  function closeSidebar(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("active");}
+  function handleLogout(){auth.signOut().then(()=>window.location.href="../index.html");}
+</script>
+</body>
+</html>

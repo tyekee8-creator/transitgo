@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Bookings — TransitGo</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<div class="dash-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🚌</div><div><div class="logo-text">TransitGo</div><div class="logo-sub">Passenger Portal</div></div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item" href="passenger-dashboard.html"><span class="nav-icon">🏠</span>Dashboard</a>
+      <a class="nav-item" href="passenger-book.html"><span class="nav-icon">🔍</span>Book a Ticket</a>
+      <a class="nav-item active" href="passenger-bookings.html"><span class="nav-icon">🎫</span>My Bookings</a>
+      <a class="nav-item" href="passenger-profile.html"><span class="nav-icon">👤</span>My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-theme-row">
+        <span class="sidebar-theme-label">☀️ Light Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" class="theme-checkbox" onchange="toggleTheme()" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        </label>
+      </div>
+      <div style="height:8px;"></div>
+      <div class="user-pill">
+        <div class="user-avatar" id="avatarInitial">P</div>
+        <div class="user-info"><div class="user-name" id="sidebarName">Passenger</div><div class="user-role">Traveller</div></div>
+        <button class="logout-btn" onclick="handleLogout()">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">My Bookings</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="topbarThemeBtn" class="theme-toggle" onclick="toggleTheme()">☀️</button>
+        <a href="passenger-book.html" class="btn btn-primary btn-sm">+ New</a>
+      </div>
+    </div>
+    <div class="page-body">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('all',this)">All</button>
+        <button class="tab-btn" onclick="switchTab('confirmed',this)">Confirmed</button>
+        <button class="tab-btn" onclick="switchTab('pending',this)">Pending</button>
+        <button class="tab-btn" onclick="switchTab('cancelled',this)">Cancelled</button>
+      </div>
+      <div id="bookingsList">
+        <div class="empty-state"><div class="empty-icon">⏳</div><p>Loading your bookings...</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Ticket Modal -->
+<div class="modal-overlay hidden" id="ticketModal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header"><h3>🎫 Your Ticket</h3><button class="modal-close" onclick="closeTicket()">✕</button></div>
+    <div id="ticketContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="window.print()">🖨️ Print</button>
+      <button class="btn btn-danger btn-sm" id="cancelBtn" onclick="cancelCurrentBooking()" style="display:none;">Cancel Booking</button>
+      <button class="btn btn-primary" onclick="closeTicket()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  let currentUser=null, allBookings=[], activeTab="all", selectedBookingId=null;
+
+  requireAuth("passenger").then(async({user})=>{
+    currentUser=user;
+    const doc=await db.collection("users").doc(user.uid).get();
+    if(doc.exists){
+      document.getElementById("sidebarName").textContent=doc.data().name;
+      document.getElementById("avatarInitial").textContent=(doc.data().name||"P")[0].toUpperCase();
+    }
+    loadBookings();
+  }).catch(()=>{});
+
+  function loadBookings(){
+    db.collection("bookings").where("userId","==",currentUser.uid)
+      .onSnapshot(snap=>{
+        allBookings=snap.docs.map(d=>({id:d.id,...d.data()}))
+          .sort((a,b)=>(b.bookedAt?.toDate?.().getTime()||0)-(a.bookedAt?.toDate?.().getTime()||0));
+        renderBookings();
+      });
+  }
+
+  function switchTab(tab,btn){
+    activeTab=tab;
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    renderBookings();
+  }
+
+  function renderBookings(){
+    let list=allBookings;
+    if(activeTab==="confirmed") list=list.filter(b=>b.status==="confirmed");
+    else if(activeTab==="pending") list=list.filter(b=>b.paymentStatus==="pending");
+    else if(activeTab==="cancelled") list=list.filter(b=>b.status==="cancelled");
+
+    const el=document.getElementById("bookingsList");
+    if(!list.length){
+      el.innerHTML=`<div class="empty-state"><div class="empty-icon">🎫</div><h3>No bookings here</h3><p>${activeTab==="all"?"You haven't booked any tickets yet":"No bookings in this category"}</p><a href="passenger-book.html" class="btn btn-primary" style="margin-top:14px;">Book a Ticket</a></div>`;
+      return;
+    }
+    el.innerHTML=list.map(b=>`
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:12px;transition:border-color 0.2s;" onmouseover="this.style.borderColor='var(--border-hover)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:10px;">
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:16px;font-weight:800;margin-bottom:4px;">${b.routeName||"—"}</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">📅 ${formatDate(b.travelDate)} &nbsp;·&nbsp; 🕒 ${b.departureTime||"—"} → ${b.arrivalTime||"—"}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              ${statusBadge(b.status)}
+              ${statusBadge(b.paymentStatus)}
+              <span style="font-size:12px;color:var(--text-muted);">💺 ${formatSeats(b.seatNumbers)}</span>
+            </div>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="font-size:18px;font-weight:800;color:var(--accent);">${formatCurrency(b.totalAmount||0)}</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-top:2px;">${b.ticketCode}</div>
+            <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="viewTicket('${b.id}')">🎫 View Ticket</button>
+          </div>
+        </div>
+      </div>`).join("");
+  }
+
+  function viewTicket(id){
+    selectedBookingId=id;
+    const b=allBookings.find(x=>x.id===id);if(!b)return;
+    document.getElementById("ticketModal").classList.remove("hidden");
+    document.getElementById("cancelBtn").style.display=b.status==="confirmed"?"inline-flex":"none";
+    document.getElementById("ticketContent").innerHTML=`
+      <div class="ticket">
+        <div class="ticket-header">
+          <div class="ticket-brand">🚌 TransitGo — Official Ticket</div>
+          <div class="ticket-route">${b.routeName||"—"}</div>
+          <div style="font-size:13px;opacity:0.8;">${formatDate(b.travelDate)} · Departs ${b.departureTime||"—"}</div>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-grid">
+            <div class="ticket-field"><label>Passenger</label><span>${b.passengerName}</span></div>
+            <div class="ticket-field"><label>Phone</label><span>${b.passengerPhone||"—"}</span></div>
+            <div class="ticket-field"><label>Seats</label><span>${formatSeats(b.seatNumbers)}</span></div>
+            <div class="ticket-field"><label>Amount</label><span style="color:var(--accent)">${formatCurrency(b.totalAmount)}</span></div>
+            <div class="ticket-field"><label>Payment</label><span>${statusBadge(b.paymentStatus)}</span></div>
+            <div class="ticket-field"><label>Status</label><span>${statusBadge(b.status)}</span></div>
+          </div>
+          <hr class="ticket-divider"/>
+          <div class="ticket-qr">
+            <div>
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Ticket Code</div>
+              <div class="ticket-code">${b.ticketCode}</div>
+              <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">Show at boarding gate</div>
+            </div>
+            <img src="${generateQRDataURL(b.ticketCode)}" width="100" height="100" style="border-radius:10px;border:2px solid var(--border);" alt="QR Code" />
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:12px;">Booked: ${formatTimestamp(b.bookedAt)}</div>
+        </div>
+      </div>`;
+  }
+
+  function closeTicket(){document.getElementById("ticketModal").classList.add("hidden");selectedBookingId=null;}
+
+  async function cancelCurrentBooking(){
+    if(!selectedBookingId)return;
+    if(!confirm("Cancel this booking? This cannot be undone."))return;
+    try{
+      const b=allBookings.find(x=>x.id===selectedBookingId);
+      await db.collection("bookings").doc(selectedBookingId).update({status:"cancelled"});
+      if(b?.scheduleId&&b?.seatNumbers){
+        await db.collection("schedules").doc(b.scheduleId).update({
+          availableSeats:firebase.firestore.FieldValue.increment(b.seatNumbers.length)
+        });
+      }
+      showToast("Booking cancelled","success");
+      closeTicket();
+    }catch(e){showToast("Error: "+e.message,"error");}
+  }
+
+  function toggleSidebar(){const s=document.getElementById("sidebar");const o=document.getElementById("sidebarOverlay");const open=s.classList.toggle("open");o.classList.toggle("active",open);}
+  function closeSidebar(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("active");}
+  function handleLogout(){auth.signOut().then(()=>window.location.href="../index.html");}
+</script>
+</body>
+</html>

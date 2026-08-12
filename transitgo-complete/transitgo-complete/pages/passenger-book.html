@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book a Ticket — TransitGo</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
+  <style>
+    .booking-steps {
+      display:flex; gap:0; margin-bottom:24px; overflow-x:auto;
+    }
+    .step {
+      flex:1; min-width:80px; padding:12px 8px; text-align:center;
+      background:var(--bg-card); border:1px solid var(--border);
+      font-size:12px; font-weight:700; color:var(--text-muted);
+      transition:all 0.3s;
+    }
+    .step:first-child { border-radius:10px 0 0 10px; }
+    .step:last-child  { border-radius:0 10px 10px 0; }
+    .step.active { background:var(--accent-glow); color:var(--accent); border-color:var(--accent); }
+    .step.done   { background:rgba(34,197,94,0.1); color:#4ade80; border-color:rgba(34,197,94,0.2); }
+    .step-num    { display:block; font-size:18px; margin-bottom:2px; }
+
+    .booking-layout { display:grid; grid-template-columns:1fr 300px; gap:20px; }
+    @media(max-width:800px) { .booking-layout { grid-template-columns:1fr; } }
+
+    .booking-summary {
+      background:var(--bg-card2); border:1px solid var(--border);
+      border-radius:16px; padding:20px; position:sticky; top:80px;
+      align-self:start;
+    }
+    .summary-row {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:9px 0; border-bottom:1px solid var(--border); font-size:14px;
+    }
+    .summary-row:last-child { border-bottom:none; }
+    .summary-row .label { color:var(--text-muted); }
+    .summary-total { font-size:18px; font-weight:800; color:var(--accent); }
+
+    .schedule-option {
+      background:var(--bg-card); border:2px solid var(--border);
+      border-radius:14px; padding:16px; cursor:pointer; transition:all 0.2s;
+      margin-bottom:10px;
+    }
+    .schedule-option:hover  { border-color:var(--accent); }
+    .schedule-option.selected { border-color:var(--accent); background:var(--accent-glow); }
+
+    .bus-layout {
+      background:var(--bg-card2); border:1px solid var(--border);
+      border-radius:14px; padding:20px; max-width:440px; margin:0 auto;
+    }
+    .bus-front {
+      display:flex; justify-content:space-between; align-items:center;
+      padding-bottom:14px; margin-bottom:14px;
+      border-bottom:2px dashed var(--border);
+    }
+    .driver-seat {
+      width:40px; height:40px; background:var(--bg-card3);
+      border:2px solid var(--border); border-radius:8px;
+      display:flex; align-items:center; justify-content:center; font-size:18px;
+    }
+    .seat-rows { display:flex; flex-direction:column; gap:8px; }
+    .seat-row  { display:flex; gap:8px; align-items:center; justify-content:center; }
+    .seat-spacer { width:20px; }
+
+    .payment-method {
+      border:2px solid var(--border); border-radius:12px; padding:14px;
+      cursor:pointer; text-align:center; transition:all 0.2s;
+      background:var(--bg-base);
+    }
+    .payment-method:hover    { border-color:var(--accent); }
+    .payment-method.selected { border-color:var(--accent); background:var(--accent-glow); }
+    .payment-method .pm-icon { font-size:28px; margin-bottom:6px; }
+    .payment-method .pm-name { font-size:13px; font-weight:700; color:var(--text-primary); }
+    .payment-method .pm-desc { font-size:11px; color:var(--text-muted); }
+  </style>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<div class="dash-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🚌</div><div><div class="logo-text">TransitGo</div><div class="logo-sub">Passenger Portal</div></div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item" href="passenger-dashboard.html"><span class="nav-icon">🏠</span>Dashboard</a>
+      <a class="nav-item active" href="passenger-book.html"><span class="nav-icon">🔍</span>Book a Ticket</a>
+      <a class="nav-item" href="passenger-bookings.html"><span class="nav-icon">🎫</span>My Bookings</a>
+      <a class="nav-item" href="passenger-profile.html"><span class="nav-icon">👤</span>My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-theme-row">
+        <span class="sidebar-theme-label">☀️ Light Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" class="theme-checkbox" onchange="toggleTheme()" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        </label>
+      </div>
+      <div style="height:8px;"></div>
+      <div class="user-pill">
+        <div class="user-avatar" id="avatarInitial">P</div>
+        <div class="user-info"><div class="user-name" id="sidebarName">Passenger</div><div class="user-role">Traveller</div></div>
+        <button class="logout-btn" onclick="handleLogout()">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">Book a Ticket</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="topbarThemeBtn" class="theme-toggle" onclick="toggleTheme()">☀️</button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <!-- Steps -->
+      <div class="booking-steps">
+        <div class="step active" id="step1"><span class="step-num">1️⃣</span>Choose Route</div>
+        <div class="step" id="step2"><span class="step-num">2️⃣</span>Select Seats</div>
+        <div class="step" id="step3"><span class="step-num">3️⃣</span>Payment</div>
+        <div class="step" id="step4"><span class="step-num">✅</span>Ticket</div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div id="panelStep1">
+        <div class="booking-layout">
+          <div>
+            <div class="card" style="margin-bottom:16px;">
+              <h3 style="margin-bottom:16px;">Search Schedules</h3>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">From</label><select id="filterOrigin" class="form-control"><option value="">Any origin</option></select></div>
+                <div class="form-group"><label class="form-label">To</label><select id="filterDest" class="form-control"><option value="">Any destination</option></select></div>
+              </div>
+              <div class="form-group"><label class="form-label">Travel Date</label><input type="date" id="filterDate" class="form-control" /></div>
+              <button class="btn btn-primary btn-full" onclick="searchSchedules()">Search Available Schedules</button>
+            </div>
+            <div id="scheduleResults"><div class="empty-state"><div class="empty-icon">🔍</div><p>Use the form above to search</p></div></div>
+          </div>
+          <div class="booking-summary">
+            <h4 style="margin-bottom:14px;">Selection Summary</h4>
+            <div class="summary-row"><span class="label">Route</span><span id="sumRoute">—</span></div>
+            <div class="summary-row"><span class="label">Date</span><span id="sumDate">—</span></div>
+            <div class="summary-row"><span class="label">Departure</span><span id="sumDep">—</span></div>
+            <div class="summary-row"><span class="label">Available</span><span id="sumAvail">—</span></div>
+            <div style="margin-top:16px;">
+              <button class="btn btn-primary btn-full" onclick="proceedToSeats()" id="proceedBtn" disabled>Continue to Seats →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="panelStep2" style="display:none;">
+        <div class="booking-layout">
+          <div>
+            <div class="card">
+              <h3 style="margin-bottom:6px;">Select Your Seats</h3>
+              <p style="font-size:13px;margin-bottom:16px;">Tap available seats to select (max 5)</p>
+              <div class="seat-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--bg-card3);border:2px solid var(--border)"></div>Available</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Selected</div>
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(239,68,68,0.15);border:2px solid rgba(239,68,68,0.3)"></div>Booked</div>
+              </div>
+              <div class="bus-layout">
+                <div class="bus-front">
+                  <div class="driver-seat">🚗</div>
+                  <div style="font-size:11px;color:var(--text-muted);font-weight:700;letter-spacing:1px;">FRONT</div>
+                  <div style="width:40px;"></div>
+                </div>
+                <div class="seat-rows" id="seatMap"><div style="text-align:center;color:var(--text-muted);font-size:13px;padding:20px;">Loading seat map...</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="booking-summary">
+            <h4 style="margin-bottom:14px;">Seat Selection</h4>
+            <div class="summary-row"><span class="label">Route</span><span id="sumRoute2">—</span></div>
+            <div class="summary-row"><span class="label">Date</span><span id="sumDate2">—</span></div>
+            <div class="summary-row"><span class="label">Selected</span><span id="sumSeats">—</span></div>
+            <div class="summary-row"><span class="label">Price/seat</span><span id="sumPrice">—</span></div>
+            <hr class="divider"/>
+            <div class="summary-row"><span class="label" style="font-weight:700;">Total</span><span class="summary-total" id="sumTotal">RWF 0</span></div>
+            <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+              <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+              <button class="btn btn-primary" onclick="proceedToPayment()" id="payBtn" disabled>Continue to Payment →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div id="panelStep3" style="display:none;">
+        <div class="booking-layout">
+          <div class="card">
+            <h3 style="margin-bottom:18px;">Payment Details</h3>
+            <div class="form-group"><label class="form-label">Passenger Name</label><input type="text" id="paxName" class="form-control" placeholder="Full name on ticket" /></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Phone Number</label><input type="tel" id="paxPhone" class="form-control" placeholder="+250 7XX XXX XXX" /></div>
+              <div class="form-group"><label class="form-label">Email Address</label><input type="email" id="paxEmail" class="form-control" placeholder="your@email.com" /></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Method</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+                <div class="payment-method selected" id="pm_cash" onclick="selectPayment('cash')"><div class="pm-icon">💵</div><div class="pm-name">Cash</div><div class="pm-desc">Pay at counter</div></div>
+                <div class="payment-method" id="pm_mobile_money" onclick="selectPayment('mobile_money')"><div class="pm-icon">📱</div><div class="pm-name">Mobile Money</div><div class="pm-desc">MTN/Airtel</div></div>
+                <div class="payment-method" id="pm_card" onclick="selectPayment('card')"><div class="pm-icon">💳</div><div class="pm-name">Card</div><div class="pm-desc">Visa/MC</div></div>
+              </div>
+            </div>
+            <div id="mobileMoneyFields" style="display:none;">
+              <div class="form-group">
+                <label class="form-label">Mobile Money Number</label>
+                <input type="tel" id="mmNumber" class="form-control" placeholder="+250 7XX XXX XXX" />
+              </div>
+              <div style="background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.2);border-radius:10px;padding:12px;margin-bottom:14px;">
+                <p style="font-size:13px;">📲 You will receive a payment prompt on your phone. Approve it to complete booking.</p>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:8px;">
+              <button class="btn btn-secondary" onclick="goToStep(2)">← Back</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="confirmBooking()" id="confirmBtn">Confirm & Pay →</button>
+            </div>
+          </div>
+          <div class="booking-summary">
+            <h4 style="margin-bottom:14px;">Order Summary</h4>
+            <div class="summary-row"><span class="label">Route</span><span id="sumRoute3">—</span></div>
+            <div class="summary-row"><span class="label">Date</span><span id="sumDate3">—</span></div>
+            <div class="summary-row"><span class="label">Departure</span><span id="sumDep3">—</span></div>
+            <div class="summary-row"><span class="label">Seats</span><span id="sumSeats3">—</span></div>
+            <hr class="divider"/>
+            <div class="summary-row"><span class="label" style="font-weight:700;">Total Due</span><span class="summary-total" id="sumTotal3">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 — Ticket -->
+      <div id="panelStep4" style="display:none;">
+        <div style="max-width:520px;margin:0 auto;text-align:center;">
+          <div style="font-size:56px;margin-bottom:12px;">🎉</div>
+          <h2 style="margin-bottom:6px;">Booking Confirmed!</h2>
+          <p style="margin-bottom:24px;">Your ticket has been generated. Show the QR code at boarding.</p>
+          <div class="ticket" id="generatedTicket" style="text-align:left;margin-bottom:20px;"></div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="window.print()">🖨️ Print Ticket</button>
+            <a href="passenger-bookings.html" class="btn btn-primary">View All Bookings →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  let currentUser=null, userData={};
+  let allRoutes=[], selectedSchedule=null, selectedRoute=null;
+  let selectedSeats=[], bookedSeats=[], totalSeats=0;
+  let selectedPaymentMethod="cash";
+
+  requireAuth("passenger").then(async({user})=>{
+    currentUser=user;
+    try{
+      const doc=await db.collection("users").doc(user.uid).get();
+      if(doc.exists){
+        userData=doc.data();
+        document.getElementById("sidebarName").textContent=userData.name;
+        document.getElementById("avatarInitial").textContent=(userData.name||"P")[0].toUpperCase();
+        document.getElementById("paxName").value=userData.name||"";
+        document.getElementById("paxPhone").value=userData.phone||"";
+        document.getElementById("paxEmail").value=userData.email||"";
+      }
+    }catch(e){}
+    await loadRouteOptions();
+    const urlParams=new URLSearchParams(window.location.search);
+    const preId=urlParams.get("scheduleId");
+    if(preId) await loadScheduleById(preId);
+  }).catch(()=>{});
+
+  async function loadRouteOptions(){
+    try{
+      const snap=await db.collection("routes").where("isActive","==",true).get();
+      allRoutes=snap.docs.map(d=>({id:d.id,...d.data()}));
+      const origins=[...new Set(allRoutes.map(r=>r.origin))].sort();
+      const dests=[...new Set(allRoutes.map(r=>r.destination))].sort();
+      const oSel=document.getElementById("filterOrigin");
+      const dSel=document.getElementById("filterDest");
+      origins.forEach(o=>{const opt=document.createElement("option");opt.value=o;opt.textContent=o;oSel.appendChild(opt);});
+      dests.forEach(d=>{const opt=document.createElement("option");opt.value=d;opt.textContent=d;dSel.appendChild(opt);});
+      document.getElementById("filterDate").value=new Date().toISOString().split("T")[0];
+    }catch(e){}
+  }
+
+  async function loadScheduleById(id){
+    try{
+      const snap=await db.collection("schedules").doc(id).get();
+      if(snap.exists) selectSchedule({id:snap.id,...snap.data()});
+    }catch(e){}
+  }
+
+  async function searchSchedules(){
+    const origin=document.getElementById("filterOrigin").value;
+    const dest=document.getElementById("filterDest").value;
+    const date=document.getElementById("filterDate").value;
+    if(!date)return showToast("Select a travel date","warning");
+    showLoading("Searching...");
+    try{
+      const snap=await db.collection("schedules").where("departureDate","==",date).where("status","==","scheduled").get();
+      let schedules=snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(origin||dest){
+        const mr=allRoutes.filter(r=>(!origin||r.origin===origin)&&(!dest||r.destination===dest)).map(r=>r.id);
+        schedules=schedules.filter(s=>mr.includes(s.routeId));
+      }
+      schedules.sort((a,b)=>a.departureTime.localeCompare(b.departureTime));
+      hideLoading();
+      const el=document.getElementById("scheduleResults");
+      if(!schedules.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">😕</div><h3>No schedules found</h3><p>Try another date or route</p></div>`;return;}
+      el.innerHTML=schedules.map(s=>{
+        const r=allRoutes.find(x=>x.id===s.routeId);
+        const sc=s.availableSeats<=3?"low":s.availableSeats<=10?"medium":"";
+        const chipStyle=sc==="low"?"background:rgba(239,68,68,0.1);color:#f87171;border-color:rgba(239,68,68,0.2)":sc==="medium"?"background:rgba(245,158,11,0.1);color:#fbbf24;border-color:rgba(245,158,11,0.2)":"background:rgba(34,197,94,0.1);color:#4ade80;border-color:rgba(34,197,94,0.2)";
+        return`<div class="schedule-option" id="so_${s.id}" onclick="selectScheduleFromList('${s.id}')">
+          <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div style="font-weight:800;font-size:15px;">${r?.name||"—"}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">🕒 ${s.departureTime} → ${s.arrivalTime} &nbsp;·&nbsp; 📏 ${r?.distance||"?"}km</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:800;color:var(--accent);font-size:15px;">${formatCurrency(r?.price||0)}</div>
+              <span style="display:inline-flex;align-items:center;padding:3px 10px;border:1px solid;border-radius:20px;font-size:12px;font-weight:700;margin-top:4px;${chipStyle}">${s.availableSeats} left</span>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }catch(e){hideLoading();showToast("Search failed: "+e.message,"error");}
+  }
+
+  function selectScheduleFromList(id){
+    const schedules=document.querySelectorAll(".schedule-option");
+    schedules.forEach(el=>el.classList.remove("selected"));
+    const el=document.getElementById("so_"+id);
+    if(el) el.classList.add("selected");
+    // Find schedule data from DOM — reload from Firestore
+    db.collection("schedules").doc(id).get().then(snap=>{
+      if(snap.exists) selectSchedule({id:snap.id,...snap.data()});
+    });
+  }
+
+  function selectSchedule(schedule){
+    selectedSchedule=schedule;
+    selectedRoute=allRoutes.find(r=>r.id===schedule.routeId);
+    document.getElementById("sumRoute").textContent=selectedRoute?.name||"—";
+    document.getElementById("sumDate").textContent=formatDate(schedule.departureDate);
+    document.getElementById("sumDep").textContent=schedule.departureTime+" → "+schedule.arrivalTime;
+    document.getElementById("sumAvail").textContent=schedule.availableSeats+" seats";
+    document.getElementById("proceedBtn").disabled=false;
+  }
+
+  async function proceedToSeats(){
+    if(!selectedSchedule)return showToast("Please select a schedule","warning");
+    goToStep(2);
+    document.getElementById("sumRoute2").textContent=selectedRoute?.name||"—";
+    document.getElementById("sumDate2").textContent=formatDate(selectedSchedule.departureDate);
+    document.getElementById("sumPrice").textContent=formatCurrency(selectedRoute?.price||0);
+    await renderSeatMap();
+  }
+
+  async function renderSeatMap(){
+    showLoading("Loading seats...");
+    try{
+      const bSnap=await db.collection("bookings").where("scheduleId","==",selectedSchedule.id).where("status","in",["confirmed","used"]).get();
+      bookedSeats=[];
+      bSnap.docs.forEach(d=>{const b=d.data();if(b.seatNumbers)bookedSeats.push(...b.seatNumbers);});
+      totalSeats=selectedSchedule.totalSeats||30;
+      selectedSeats=[];
+      renderSeats();
+      hideLoading();
+    }catch(e){hideLoading();showToast("Error loading seats: "+e.message,"error");}
+  }
+
+  function renderSeats(){
+    const el=document.getElementById("seatMap");
+    const seatsPerRow=4;
+    const rows=Math.ceil(totalSeats/seatsPerRow);
+    let html=""; let seatNum=1;
+    for(let r=0;r<rows&&seatNum<=totalSeats;r++){
+      html+=`<div class="seat-row">`;
+      for(let c=0;c<seatsPerRow&&seatNum<=totalSeats;c++){
+        if(c===2)html+=`<div class="seat-spacer"></div>`;
+        const isBooked=bookedSeats.includes(seatNum);
+        const isSelected=selectedSeats.includes(seatNum);
+        const cls=isBooked?"booked":isSelected?"selected":"";
+        html+=`<button class="seat-btn ${cls}" onclick="toggleSeat(${seatNum})" ${isBooked?"disabled":""}>${seatNum}</button>`;
+        seatNum++;
+      }
+      html+=`</div>`;
+    }
+    el.innerHTML=html;
+    updateSeatSummary();
+  }
+
+  function toggleSeat(num){
+    if(bookedSeats.includes(num))return;
+    const idx=selectedSeats.indexOf(num);
+    if(idx===-1){if(selectedSeats.length>=5){showToast("Max 5 seats per booking","warning");return;}selectedSeats.push(num);}
+    else selectedSeats.splice(idx,1);
+    renderSeats();
+  }
+
+  function updateSeatSummary(){
+    const total=selectedSeats.length*(selectedRoute?.price||0);
+    document.getElementById("sumSeats").textContent=selectedSeats.length?formatSeats(selectedSeats):"—";
+    document.getElementById("sumTotal").textContent=formatCurrency(total);
+    document.getElementById("payBtn").disabled=selectedSeats.length===0;
+  }
+
+  function proceedToPayment(){
+    if(!selectedSeats.length)return showToast("Please select at least one seat","warning");
+    goToStep(3);
+    const total=selectedSeats.length*(selectedRoute?.price||0);
+    document.getElementById("sumRoute3").textContent=selectedRoute?.name||"—";
+    document.getElementById("sumDate3").textContent=formatDate(selectedSchedule.departureDate);
+    document.getElementById("sumDep3").textContent=selectedSchedule.departureTime+" → "+selectedSchedule.arrivalTime;
+    document.getElementById("sumSeats3").textContent=formatSeats(selectedSeats);
+    document.getElementById("sumTotal3").textContent=formatCurrency(total);
+    selectPayment("cash");
+  }
+
+  function selectPayment(method){
+    selectedPaymentMethod=method;
+    ["cash","mobile_money","card"].forEach(m=>{
+      const el=document.getElementById("pm_"+m);
+      if(el)el.classList.toggle("selected",m===method);
+    });
+    document.getElementById("mobileMoneyFields").style.display=method==="mobile_money"?"block":"none";
+  }
+
+  async function confirmBooking(){
+    const name=document.getElementById("paxName").value.trim();
+    const phone=document.getElementById("paxPhone").value.trim();
+    const email=document.getElementById("paxEmail").value.trim();
+    if(!name||!phone)return showToast("Please fill passenger name and phone","warning");
+    const btn=document.getElementById("confirmBtn");
+    btn.disabled=true;btn.textContent="Processing...";
+    showLoading("Confirming your booking...");
+    try{
+      const ticketCode=generateTicketCode();
+      const totalAmount=selectedSeats.length*(selectedRoute?.price||0);
+      const bookingData={
+        userId:currentUser.uid,
+        scheduleId:selectedSchedule.id,
+        routeId:selectedSchedule.routeId,
+        routeName:selectedRoute?.name||"",
+        vehicleId:selectedSchedule.vehicleId,
+        seatNumbers:selectedSeats,
+        passengerName:name,
+        passengerEmail:email,
+        passengerPhone:phone,
+        totalAmount,
+        paymentStatus:selectedPaymentMethod==="cash"?"pending":"paid",
+        paymentMethod:selectedPaymentMethod,
+        ticketCode,
+        status:"confirmed",
+        travelDate:selectedSchedule.departureDate,
+        departureTime:selectedSchedule.departureTime,
+        arrivalTime:selectedSchedule.arrivalTime,
+        bookedAt:firebase.firestore.FieldValue.serverTimestamp()
+      };
+      await db.collection("bookings").add(bookingData);
+      await db.collection("schedules").doc(selectedSchedule.id).update({
+        availableSeats:firebase.firestore.FieldValue.increment(-selectedSeats.length)
+      });
+      hideLoading();
+      goToStep(4);
+      renderTicket({...bookingData,ticketCode,totalAmount});
+    }catch(e){
+      hideLoading();
+      btn.disabled=false;btn.textContent="Confirm & Pay →";
+      showToast("Error: "+e.message,"error");
+    }
+  }
+
+  function renderTicket(b){
+    document.getElementById("generatedTicket").innerHTML=`
+      <div class="ticket-header">
+        <div class="ticket-brand">🚌 TransitGo — Official Ticket</div>
+        <div class="ticket-route">${b.routeName}</div>
+        <div style="font-size:13px;opacity:0.8;">${formatDate(b.travelDate)} · Departs ${b.departureTime}</div>
+      </div>
+      <div class="ticket-body">
+        <div class="ticket-grid">
+          <div class="ticket-field"><label>Passenger</label><span>${b.passengerName}</span></div>
+          <div class="ticket-field"><label>Phone</label><span>${b.passengerPhone}</span></div>
+          <div class="ticket-field"><label>Seats</label><span>${formatSeats(b.seatNumbers)}</span></div>
+          <div class="ticket-field"><label>Total Paid</label><span style="color:var(--accent)">${formatCurrency(b.totalAmount)}</span></div>
+          <div class="ticket-field"><label>Payment</label><span>${statusBadge(b.paymentStatus)}</span></div>
+          <div class="ticket-field"><label>Method</label><span>${(b.paymentMethod||"—").replace("_"," ")}</span></div>
+        </div>
+        <hr class="ticket-divider"/>
+        <div class="ticket-qr">
+          <div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Ticket Code</div>
+            <div class="ticket-code">${b.ticketCode}</div>
+            <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">Show this at boarding gate</div>
+          </div>
+          <img src="${generateQRDataURL(b.ticketCode)}" width="110" height="110" style="border-radius:10px;border:2px solid var(--border);" alt="QR Code"/>
+        </div>
+      </div>`;
+  }
+
+  function goToStep(n){
+    [1,2,3,4].forEach(i=>{
+      document.getElementById("panelStep"+i).style.display=i===n?"block":"none";
+      const stepEl=document.getElementById("step"+i);
+      if(stepEl){stepEl.classList.toggle("active",i===n);stepEl.classList.toggle("done",i<n);}
+    });
+    window.scrollTo(0,0);
+  }
+
+  function toggleSidebar(){const s=document.getElementById("sidebar");const o=document.getElementById("sidebarOverlay");const open=s.classList.toggle("open");o.classList.toggle("active",open);}
+  function closeSidebar(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("active");}
+  function handleLogout(){auth.signOut().then(()=>window.location.href="../index.html");}
+</script>
+</body>
+</html>

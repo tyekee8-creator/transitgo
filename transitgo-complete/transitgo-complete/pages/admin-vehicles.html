@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehicles — TransitGo Admin</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<div class="dash-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🚌</div><div><div class="logo-text">TransitGo</div><div class="logo-sub">Admin Panel</div></div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a class="nav-item" href="admin-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
+      <div class="nav-section-label">Management</div>
+      <a class="nav-item" href="admin-routes.html"><span class="nav-icon">🗺️</span>Routes</a>
+      <a class="nav-item active" href="admin-vehicles.html"><span class="nav-icon">🚌</span>Vehicles</a>
+      <a class="nav-item" href="admin-schedules.html"><span class="nav-icon">🕒</span>Schedules</a>
+      <a class="nav-item" href="admin-bookings.html"><span class="nav-icon">🎫</span>Bookings</a>
+      <div class="nav-section-label">Users</div>
+      <a class="nav-item" href="admin-users.html"><span class="nav-icon">👥</span>Users</a>
+      <a class="nav-item" href="admin-payments.html"><span class="nav-icon">💳</span>Payments</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-theme-row">
+        <span class="sidebar-theme-label">☀️ Light Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" class="theme-checkbox" onchange="toggleTheme()" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        </label>
+      </div>
+      <div style="height:8px;"></div>
+      <div class="user-pill">
+        <div class="user-avatar" id="avatarInitial">A</div>
+        <div class="user-info"><div class="user-name" id="sidebarName">Admin</div><div class="user-role">Administrator</div></div>
+        <button class="logout-btn" onclick="handleLogout()">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">Vehicle Management</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="topbarThemeBtn" class="theme-toggle" onclick="toggleTheme()">☀️</button>
+        <button class="btn btn-primary btn-sm" onclick="openModal()">+ Add Vehicle</button>
+      </div>
+    </div>
+    <div class="page-body">
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+        <div class="stat-card" style="--accent-clr:#f97316"><div class="stat-icon">🚌</div><div class="stat-label">Buses</div><div class="stat-value" id="countBus">—</div></div>
+        <div class="stat-card" style="--accent-clr:#3b82f6"><div class="stat-icon">🚕</div><div class="stat-label">Taxis</div><div class="stat-value" id="countTaxi">—</div></div>
+        <div class="stat-card" style="--accent-clr:#a78bfa"><div class="stat-icon">🚐</div><div class="stat-label">Minibuses</div><div class="stat-value" id="countMinibus">—</div></div>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;">
+            <div class="search-bar" style="min-width:200px;flex:1;max-width:300px;">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="searchInput" placeholder="Search plate or model..." oninput="filterVehicles()" />
+            </div>
+            <select class="form-control" id="typeFilter" onchange="filterVehicles()" style="width:auto;min-width:120px;">
+              <option value="">All Types</option><option value="bus">Bus</option><option value="taxi">Taxi</option><option value="minibus">Minibus</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Plate No.</th><th>Type</th><th>Model</th><th>Seats</th><th>Route</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="vehicleTableBody"><tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay hidden" id="vehicleModal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="modalTitle">Add New Vehicle</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <input type="hidden" id="editVehicleId" />
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Plate Number</label><input type="text" id="vPlate" class="form-control" placeholder="e.g. RAB 123 A" /></div>
+      <div class="form-group"><label class="form-label">Type</label><select id="vType" class="form-control"><option value="bus">Bus</option><option value="minibus">Minibus</option><option value="taxi">Taxi</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Model</label><input type="text" id="vModel" class="form-control" placeholder="e.g. Toyota Coaster 2022" /></div>
+      <div class="form-group"><label class="form-label">Total Seats</label><input type="number" id="vSeats" class="form-control" placeholder="30" min="1" max="60" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Assign Route (optional)</label><select id="vRoute" class="form-control"><option value="">— Unassigned —</option></select></div>
+      <div class="form-group"><label class="form-label">Status</label><select id="vStatus" class="form-control"><option value="true">Active</option><option value="false">Inactive</option></select></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveVehicle()">Save Vehicle</button></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  let allVehicles=[], allRoutes=[];
+  requireAuth("admin").then(async({user})=>{
+    db.collection("users").doc(user.uid).get().then(doc=>{if(doc.exists){document.getElementById("sidebarName").textContent=doc.data().name;document.getElementById("avatarInitial").textContent=(doc.data().name||"A")[0];}});
+    const rs=await db.collection("routes").where("isActive","==",true).get();
+    allRoutes=rs.docs.map(d=>({id:d.id,...d.data()}));
+    const sel=document.getElementById("vRoute");
+    allRoutes.forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=r.name;sel.appendChild(o);});
+    db.collection("vehicles").orderBy("createdAt","desc").onSnapshot(snap=>{
+      allVehicles=snap.docs.map(d=>({id:d.id,...d.data()}));
+      document.getElementById("countBus").textContent=allVehicles.filter(v=>v.type==="bus").length;
+      document.getElementById("countTaxi").textContent=allVehicles.filter(v=>v.type==="taxi").length;
+      document.getElementById("countMinibus").textContent=allVehicles.filter(v=>v.type==="minibus").length;
+      renderVehicles(allVehicles);
+    });
+  }).catch(()=>{});
+
+  function renderVehicles(vehicles){
+    const tbody=document.getElementById("vehicleTableBody");
+    if(!vehicles.length){tbody.innerHTML=`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🚌</div><h3>No vehicles</h3></div></td></tr>`;return;}
+    const ti={bus:"🚌",taxi:"🚕",minibus:"🚐"};
+    tbody.innerHTML=vehicles.map(v=>{const rn=allRoutes.find(r=>r.id===v.assignedRouteId)?.name||"—";return`<tr><td class="td-mono">${v.plateNumber}</td><td>${ti[v.type]||""} ${v.type}</td><td>${v.model}</td><td style="text-align:center;">${v.totalSeats}</td><td style="font-size:13px;">${rn}</td><td>${statusBadge(v.isActive?"active":"inactive")}</td><td><div style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" onclick="editVehicle('${v.id}')">✏️</button><button class="btn btn-danger btn-sm" onclick="deleteVehicle('${v.id}','${v.plateNumber}')">🗑️</button></div></td></tr>`;}).join("");
+  }
+  function filterVehicles(){const q=document.getElementById("searchInput").value.toLowerCase();const t=document.getElementById("typeFilter").value;renderVehicles(allVehicles.filter(v=>(!q||v.plateNumber?.toLowerCase().includes(q)||v.model?.toLowerCase().includes(q))&&(!t||v.type===t)));}
+  function openModal(){document.getElementById("vehicleModal").classList.remove("hidden");document.getElementById("editVehicleId").value="";document.getElementById("modalTitle").textContent="Add New Vehicle";["vPlate","vModel","vSeats"].forEach(id=>document.getElementById(id).value="");document.getElementById("vType").value="bus";document.getElementById("vRoute").value="";document.getElementById("vStatus").value="true";}
+  function editVehicle(id){const v=allVehicles.find(x=>x.id===id);if(!v)return;document.getElementById("vehicleModal").classList.remove("hidden");document.getElementById("editVehicleId").value=id;document.getElementById("modalTitle").textContent="Edit Vehicle";document.getElementById("vPlate").value=v.plateNumber;document.getElementById("vType").value=v.type;document.getElementById("vModel").value=v.model;document.getElementById("vSeats").value=v.totalSeats;document.getElementById("vRoute").value=v.assignedRouteId||"";document.getElementById("vStatus").value=String(v.isActive);}
+  function closeModal(){document.getElementById("vehicleModal").classList.add("hidden");}
+  async function saveVehicle(){const id=document.getElementById("editVehicleId").value;const data={plateNumber:document.getElementById("vPlate").value.trim().toUpperCase(),type:document.getElementById("vType").value,model:document.getElementById("vModel").value.trim(),totalSeats:Number(document.getElementById("vSeats").value),assignedRouteId:document.getElementById("vRoute").value||null,isActive:document.getElementById("vStatus").value==="true"};if(!data.plateNumber||!data.model||!data.totalSeats)return showToast("Fill all required fields","warning");try{if(id){await db.collection("vehicles").doc(id).update(data);showToast("Vehicle updated","success");}else{await db.collection("vehicles").add({...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()});showToast("Vehicle added","success");}closeModal();}catch(e){showToast("Error: "+e.message,"error");}}
+  async function deleteVehicle(id,plate){if(!confirm(`Delete vehicle ${plate}?`))return;await db.collection("vehicles").doc(id).delete();showToast("Vehicle deleted","success");}
+  function toggleSidebar(){const s=document.getElementById("sidebar");const o=document.getElementById("sidebarOverlay");const open=s.classList.toggle("open");o.classList.toggle("active",open);}
+  function closeSidebar(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("active");}
+  function handleLogout(){auth.signOut().then(()=>window.location.href="../index.html");}
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Users — TransitGo Admin</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="../js/theme.js"></script>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
+<div class="dash-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🚌</div><div><div class="logo-text">TransitGo</div><div class="logo-sub">Admin Panel</div></div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a class="nav-item" href="admin-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
+      <div class="nav-section-label">Management</div>
+      <a class="nav-item" href="admin-routes.html"><span class="nav-icon">🗺️</span>Routes</a>
+      <a class="nav-item" href="admin-vehicles.html"><span class="nav-icon">🚌</span>Vehicles</a>
+      <a class="nav-item" href="admin-schedules.html"><span class="nav-icon">🕒</span>Schedules</a>
+      <a class="nav-item" href="admin-bookings.html"><span class="nav-icon">🎫</span>Bookings</a>
+      <div class="nav-section-label">Users</div>
+      <a class="nav-item active" href="admin-users.html"><span class="nav-icon">👥</span>Users</a>
+      <a class="nav-item" href="admin-payments.html"><span class="nav-icon">💳</span>Payments</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-theme-row">
+        <span class="sidebar-theme-label">☀️ Light Mode</span>
+        <label class="toggle-switch">
+          <input type="checkbox" class="theme-checkbox" onchange="toggleTheme()" />
+          <div class="toggle-track"><div class="toggle-thumb"></div></div>
+        </label>
+      </div>
+      <div style="height:8px;"></div>
+      <div class="user-pill">
+        <div class="user-avatar" id="avatarInitial">A</div>
+        <div class="user-info"><div class="user-name" id="sidebarName">Admin</div><div class="user-role">Administrator</div></div>
+        <button class="logout-btn" onclick="handleLogout()">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">User Management</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="topbarThemeBtn" class="theme-toggle" onclick="toggleTheme()">☀️</button>
+      </div>
+    </div>
+    <div class="page-body">
+      <div class="card">
+        <div class="section-header">
+          <div class="search-bar" style="min-width:220px;flex:1;max-width:340px;">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search users..." oninput="filterUsers()" />
+          </div>
+          <select id="roleFilter" class="form-control" style="width:auto;min-width:130px;" onchange="filterUsers()">
+            <option value="">All Roles</option>
+            <option value="passenger">Passengers</option>
+            <option value="admin">Admins</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Bookings</th><th>Joined</th></tr></thead>
+            <tbody id="userTableBody"><tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted);">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  let allUsers=[];
+
+  requireAuth("admin").then(({user})=>{
+    db.collection("users").doc(user.uid).get().then(doc=>{if(doc.exists){document.getElementById("sidebarName").textContent=doc.data().name;document.getElementById("avatarInitial").textContent=(doc.data().name||"A")[0];}});
+    db.collection("users").onSnapshot(async snap=>{
+      allUsers=await Promise.all(snap.docs.map(async d=>{
+        const u={id:d.id,...d.data()};
+        try{const bSnap=await db.collection("bookings").where("userId","==",d.id).get();u.bookingCount=bSnap.size;}catch(e){u.bookingCount=0;}
+        return u;
+      }));
+      allUsers.sort((a,b)=>(b.createdAt?.toDate?.().getTime()||0)-(a.createdAt?.toDate?.().getTime()||0));
+      renderUsers(allUsers);
+    });
+  }).catch(()=>{});
+
+  function renderUsers(users){
+    const tbody=document.getElementById("userTableBody");
+    if(!users.length){tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">👥</div><h3>No users found</h3></div></td></tr>`;return;}
+    const rc={admin:"#f97316",passenger:"#3b82f6"};
+    tbody.innerHTML=users.map(u=>`
+      <tr>
+        <td><div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,${rc[u.role]||"#666"},#333);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:white;flex-shrink:0;">${(u.name||"?")[0].toUpperCase()}</div>
+          <strong style="font-size:14px;">${u.name||"—"}</strong>
+        </div></td>
+        <td style="font-size:13px;">${u.email}</td>
+        <td style="font-size:13px;">${u.phone||"—"}</td>
+        <td>${statusBadge(u.role)}</td>
+        <td style="text-align:center;font-weight:700;">${u.bookingCount||0}</td>
+        <td style="font-size:12px;color:var(--text-muted);">${formatTimestamp(u.createdAt)}</td>
+      </tr>`).join("");
+  }
+
+  function filterUsers(){
+    const q=document.getElementById("searchInput").value.toLowerCase();
+    const role=document.getElementById("roleFilter").value;
+    renderUsers(allUsers.filter(u=>(!q||u.name?.toLowerCase().includes(q)||u.email?.toLowerCase().includes(q))&&(!role||u.role===role)));
+  }
+
+  function toggleSidebar(){const s=document.getElementById("sidebar");const o=document.getElementById("sidebarOverlay");const open=s.classList.toggle("open");o.classList.toggle("active",open);}
+  function closeSidebar(){document.getElementById("sidebar").classList.remove("open");document.getElementById("sidebarOverlay").classList.remove("active");}
+  function handleLogout(){auth.signOut().then(()=>window.location.href="../index.html");}
+</script>
+</body>
+</html>
