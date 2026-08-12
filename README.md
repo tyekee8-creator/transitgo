@@ -356,8 +356,8 @@ The application is deployed on Firebase Hosting:
 
 **Thomas S. Yeke**
 
-- 📧 Email: [tykee8@gmail.com](mailto:tykee8@gmail.com)
-- 🐙 GitHub: [@YOUR_USERNAME](https://github.com/YOUR_USERNAME)
+- 📧 Email: [tyekee8@gmail.com](mailto:tyekee8@gmail.com)
+- 🐙 GitHub: [@tyekee8-creator](https://github.com/tykee8-creator)
 
 ---
 
